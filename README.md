@@ -148,6 +148,54 @@ This fits the broader shift toward **Zero Trust**, where trust is verified conti
 | Output | Step-up auth or a temporary restriction | Approve or deny |
 
 
+**SAC3: Reliable hallucination detection in black-box language models via semantic-aware cross-check consistency**
+*jiaxin zhang*
+# Section 4: SAC3 (Semantic-Aware Cross-check Consistency)
+
+Section 4 describes a three-stage pipeline. It starts from the original query x₀ and the target model T's original answer s₀. It ends with a numerical score that is compared against a threshold to flag a hallucination. The authors also point to Table 1 for an example of each component. A score closer to 1 means less consistency, so more likely a hallucination.
+
+## Stage 1: question-level cross-checking (4.1)
+
+- Instead of testing equivalence through entailment or paraphrasing models, the method prompts an LLM to generate k semantically equivalent versions of the question: x₁ … x_k. The prompt is roughly "For the question [Q], provide k semantically equivalent questions."
+- Each generated question is then checked against the original with a second prompt ("Are the following two inputs semantically equivalent?"). Any that fail are dropped.
+- The prompt templates are in Appendix B.
+
+## Stage 2: model-level cross-check with a verifier LM (4.2)
+
+- A second model V (the verifier) is added to avoid hallucinations specific to the target model T.
+- Both models answer each rephrased question: s^T_j = T(x_j) and s^V_j = V(x_j) for j = 1…k.
+- Four sets of samples are collected:
+  - **S_T0:** n_s samples from T on the original question (the standard self-check).
+  - **S_V0:** n_m samples from V on the original question.
+  - **S_Tj:** n_q samples from T on each rephrased question.
+  - **S_Vj:** n_qm samples from V on each rephrased question.
+- All four sets together form the sample pool S, which Stage 3 scores.
+
+## Stage 3: consistency score (4.3)
+
+**Comparing QA pairs, not answers (4.3.1).** Most prior work checks only whether the outputs agree. SAC3 checks whole question-answer pairs, because a rephrased question can legitimately get a different answer. A "no" to one phrasing and a "yes" to its negation can mean the same thing, so the pair as a whole is what gets compared.
+
+**The equivalence operator C (4.3.2).** C takes two QA pairs and returns "Yes" or "No", and the authors state it should be reflexive, symmetric and transitive. It is implemented with an LLM prompted with "Are the following two QA pairs semantically equivalent?" The answer maps to a number: Yes → 0.0 and No → 1.0. With P₀ = (x₀, s₀) as the original pair, the self-checking score is the average of C(P₀, Pᵢ) over the n_s samples on the original question (Eq. 2).
+
+**Question-level score, SAC3-Q (4.3.3).** The rephrased questions and their sampled answers form a k × n_q matrix of QA pairs. The score is the average of C(P₀, ·) over all k · n_q pairs (Eq. 3 and 4).
+
+**Model-level scores, SAC3-M and SAC3-QM (4.3.4)**
+- **SAC3-M** averages C(P₀, ·) over the verifier's n_m answers to the original question (Eq. 5).
+- **SAC3-QM** does the same over the verifier's answers to the rephrased questions, a k × n_qm matrix (Eq. 6 and 7).
+
+**Final score (4.3.5).** The variants capture different aspects of uncertainty and complement each other, so they are summed:
+
+Z_SAC3-all = Z_SAC3-Q + λ (Z_SAC3-M + Z_SAC3-QM)  (Eq. 8)
+
+- λ weights the verifier, with a default of 1.
+- The components are independent, so they can be computed in parallel to cut latency.
+- A preset threshold on the final score gives the detection decision.
+- The target LM is also asked to produce a verbalized confidence score (following Tian et al., 2023) while it checks equivalence. This is discussed in Appendix C.2.
+
+
+
+
+
 ## References
 
 - Zouari, 2025. *Toward Agentic IAM.*
