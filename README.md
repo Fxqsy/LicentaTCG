@@ -148,7 +148,7 @@ This fits the broader shift toward **Zero Trust**, where trust is verified conti
 | Output | Step-up auth or a temporary restriction | Approve or deny |
 
 
-**SAC3: Reliable hallucination detection in black-box language models via semantic-aware cross-check consistency**
+### SAC3: Reliable hallucination detection in black-box language models via semantic-aware cross-check consistency**
 *jiaxin zhang*
 # Section 4: SAC3 (Semantic-Aware Cross-check Consistency)
 
