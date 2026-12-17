@@ -195,11 +195,13 @@ Z_SAC3-all = Z_SAC3-Q + λ (Z_SAC3-M + Z_SAC3-QM)  (Eq. 8)
 
 ## Kamatha 2022
 
-** The calibrator idea: a small model that predicts whether the decider is right **
+**The calibrator idea: a small model that predicts whether the decider is right**
+
 What the paper does. Kamath et al. don't trust the QA model's own confidence. They train a separate random forest that predicts "was the QA model correct on this input?", then abstain when that prediction is low. Their features are cheap properties of the input and output, such as passage length, answer length and the top softmax probabilities. The calibrator is trained on held-out examples that include some out-of-domain data.
 Your adaptation. The decider (the LLM) outputs approve, deny or escalate. The calibrator predicts "is this decision likely to match what a careful human reviewer would have decided?" Training labels come from a reference decision for each request: a manager's historical decision, or the ground truth in your simulator.
 
-** Domain shift maps to your setting: build variety into the calibration set **
+**Domain shift maps to your setting: build variety into the calibration set**
+
 What the paper found. Overconfidence shows up when test inputs come from a different distribution than the training data. Training the calibrator on some known out-of-domain data helped, even when the unseen test domain was different. Gains were largest when the known and unseen domains were similar, and the advantage disappeared when the test data was all in-domain or all out-of-domain.
 What shift looks like in your platform:
 Role shift: a new role is created, or an existing one is reorganized.
